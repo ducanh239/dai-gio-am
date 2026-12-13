@@ -1,0 +1,26 @@
+{
+  "name": "Đài Gió Ấm — Radio Cho Người Lớn Tuổi",
+  "short_name": "Đài Gió Ấm",
+  "description": "Nghe đài phát thanh VOV, sóng FM/AM, Bolero, Cải lương, Truyện đêm khuya và Kinh Phật miễn phí, dễ bấm trên iPhone và Android.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5EFE6",
+  "theme_color": "#2C221E",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

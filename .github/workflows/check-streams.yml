@@ -1,0 +1,63 @@
+name: Kiểm tra luồng phát Radio hằng ngày
+
+on:
+  schedule:
+    - cron: '0 23 * * *' # 06:00 sáng giờ Việt Nam mỗi ngày
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tải mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Thiết lập Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Kiểm tra tất cả link đài trong stations.json
+        id: check
+        continue-on-error: true
+        run: |
+          python scripts/check_streams.py > check_report.txt 2>&1
+          EXIT_CODE=$?
+          cat check_report.txt
+          exit $EXIT_CODE
+
+      - name: Báo lỗi qua GitHub Issue nếu có đài đứt
+        if: steps.check.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('check_report.txt', 'utf8');
+            const title = '[Radio Health] Có nguồn phát bị lỗi trong stations.json';
+            const body = `Kiểm tra tự động phát hiện nguồn phát bị lỗi:\n\n\`\`\`\n${report}\n\`\`\`\n\nVui lòng cập nhật lại \`stations.json\` và push lên nhánh chính.`;
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              creator: 'github-actions[bot]'
+            });
+            const existing = issues.data.find(i => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body
+              });
+            }

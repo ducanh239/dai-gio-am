@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="meta-theme-color" content="#2C221E" />
+  <meta name="description" content="Đài Gió Ấm — Web nghe Radio miễn phí cho người lớn tuổi (VOV, FM/AM, Bolero, Cải lương, Truyện đêm khuya, Kinh Phật) tối ưu cho iPhone và Android." />
+
+  <!-- iOS Home Screen PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Đài Gió Ấm" />
+
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./assets/css/styles.css" />
+  <title>Đài Gió Ấm — Nghe Radio cho Người Lớn Tuổi</title>
+</head>
+<body class="m2-day">
+  <!-- Single persistent audio element for iOS/Android background & lock-screen playback -->
+  <audio id="radio-audio" playsinline preload="none"></audio>
+
+  <div id="app" class="app-shell">
+    <div class="boot-loading" role="status">
+      <p class="boot-title">Đài Gió Ấm</p>
+      <p class="boot-sub">Đang nạp danh sách đài phát thanh...</p>
+    </div>
+  </div>
+
+  <noscript>
+    <div style="padding:24px;font-family:sans-serif;font-size:18px;text-align:center;">
+      Vui lòng bật JavaScript trên trình duyệt để nghe Đài Gió Ấm.
+    </div>
+  </noscript>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

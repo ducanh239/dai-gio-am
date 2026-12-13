@@ -1,0 +1,7 @@
+name = "dai-gio-am-proxy"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Thêm domain đài mới (phân tách bằng dấu phẩy) nếu cần proxy cho đài tỉnh:
+# [vars]
+# EXTRA_ALLOWED_HOSTS = "example.vn,stream.example.com"

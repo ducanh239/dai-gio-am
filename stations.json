@@ -1,0 +1,410 @@
+{
+  "version": "2026.12.1",
+  "proxyBaseUrl": "",
+  "stations": [
+    {
+      "id": "vov-gt-hn",
+      "name": "VOV Giao Thông Hà Nội",
+      "band": "fm",
+      "mode": "live",
+      "frequency": "FM 91.0 MHz",
+      "region": "Hà Nội & Miền Bắc",
+      "dialPos": 19.2,
+      "defaultFavorite": true,
+      "streams": [
+        {
+          "url": "https://play.vovgiaothong.vn/live/gthn/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        },
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vovGTHN.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov-gt-hcm",
+      "name": "VOV Giao Thông TP.HCM",
+      "band": "fm",
+      "mode": "live",
+      "frequency": "FM 91.0 MHz",
+      "region": "TP. Hồ Chí Minh",
+      "dialPos": 19.2,
+      "defaultFavorite": true,
+      "streams": [
+        {
+          "url": "https://play.vovgiaothong.vn/live/gthcm/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        },
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vovGTHCM.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov-gt-mekong",
+      "name": "VOV Giao Thông Mê Kông",
+      "band": "fm",
+      "mode": "live",
+      "frequency": "FM 90.0 MHz",
+      "region": "Đồng bằng Sông Cửu Long",
+      "dialPos": 14.8,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vovgtMeKong.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov1-fm",
+      "name": "VOV1 Thời Sự",
+      "band": "fm",
+      "mode": "live",
+      "frequency": "FM 100.0 MHz",
+      "region": "Toàn quốc",
+      "dialPos": 58.8,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vov1vov5Vietnamese.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        },
+        {
+          "url": "https://audio-lss.vov.vn/live/vov1.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov2-fm",
+      "name": "VOV2 Văn Hóa - Đời Sống",
+      "band": "fm",
+      "mode": "live",
+      "frequency": "FM 96.5 MHz",
+      "region": "Toàn quốc",
+      "dialPos": 43.4,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vov2.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        },
+        {
+          "url": "https://audio-lss.vov.vn/live/vov2.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov3-fm",
+      "name": "VOV3 Âm Nhạc",
+      "band": "fm",
+      "mode": "live",
+      "frequency": "FM 102.7 MHz",
+      "region": "Toàn quốc",
+      "dialPos": 70.7,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vov3.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        },
+        {
+          "url": "https://audio-lss.vov.vn/live/vov3.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "haiphong-fm",
+      "name": "Đài Hải Phòng",
+      "band": "fm",
+      "mode": "live",
+      "frequency": "FM 102.2 MHz",
+      "region": "Hải Phòng",
+      "dialPos": 68.5,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://cdn.thhp.vn/live/285c1421f29d05045909836b37313898e2f/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov1-am",
+      "name": "VOV1 Thời Sự (AM)",
+      "band": "am",
+      "mode": "live",
+      "frequency": "AM 675 kHz",
+      "region": "Toàn quốc",
+      "dialPos": 18.8,
+      "defaultFavorite": true,
+      "streams": [
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vov1vov5Vietnamese.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        },
+        {
+          "url": "https://audio-lss.vov.vn/live/vov1.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov2-am",
+      "name": "VOV2 Đời Sống (AM)",
+      "band": "am",
+      "mode": "live",
+      "frequency": "AM 549 kHz",
+      "region": "Toàn quốc",
+      "dialPos": 9.6,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://str.vov.gov.vn/vovlive/vov2.sdp_aac/playlist.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        },
+        {
+          "url": "https://audio-lss.vov.vn/live/vov2.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov4-am",
+      "name": "VOV4 Phát Thanh Dân Tộc",
+      "band": "am",
+      "mode": "live",
+      "frequency": "AM 873 kHz",
+      "region": "Các tỉnh Tây Nguyên & Miền núi",
+      "dialPos": 33.4,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://audio-lss.vov.vn/live/vov4.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "vov5-am",
+      "name": "VOV5 Đối Ngoại",
+      "band": "am",
+      "mode": "live",
+      "frequency": "AM 1242 kHz",
+      "region": "Quốc tế & Trong nước",
+      "dialPos": 60.4,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://audio-lss.vov.vn/live/vov5.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "rfi-vn",
+      "name": "RFI Tiếng Việt",
+      "band": "am",
+      "mode": "live",
+      "frequency": "Sóng ngắn Quốc tế",
+      "region": "Tin tức & Bình luận",
+      "dialPos": 50,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://rfienvietnamien64k.ice.infomaniak.ch/rfienvietnamien-64.mp3",
+          "format": "audio",
+          "needsProxy": false
+        },
+        {
+          "url": "https://replaynewsvi.ice.infomaniak.ch/replaynewsve-128.mp3",
+          "format": "audio",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "rva-vn",
+      "name": "Đài Chân Lý Á Châu",
+      "band": "am",
+      "mode": "live",
+      "frequency": "Sóng ngắn Tiếng Việt",
+      "region": "Châu Á",
+      "dialPos": 71,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://livestream.rvasia.org:8443/Vietnamese.mp3",
+          "format": "audio",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "zing-bolero",
+      "name": "Bolero Nhạc Xưa",
+      "band": "ent",
+      "mode": "live",
+      "frequency": "Trực tiếp 24/7",
+      "region": "Nhạc trữ tình bất hủ",
+      "dialPos": 11,
+      "defaultFavorite": true,
+      "streams": [
+        {
+          "url": "https://vnno-ne-3-tf-multi-playlist-zmp3.zmdcdn.me/BJ7DyJjfG_E/zhls/playback-realtime/audio/5bace800d4453d1b6454/audio.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "cham-radio",
+      "name": "Chạm Radio Trữ Tình",
+      "band": "ent",
+      "mode": "live",
+      "frequency": "Trực tiếp 24/7",
+      "region": "Nhạc nhẹ & Tâm sự",
+      "dialPos": 30.5,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://vnno-ne-2-tf-multi-playlist-zmp3.zmdcdn.me/j20SDlO5EQk/zhls/playback-realtime/audio/59a2ee0ed24b3b15625a/audio.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "xone-fm",
+      "name": "XONE FM Âm Nhạc",
+      "band": "ent",
+      "mode": "live",
+      "frequency": "Trực tiếp 24/7",
+      "region": "Âm nhạc giải trí",
+      "dialPos": 20.8,
+      "defaultFavorite": false,
+      "streams": [
+        {
+          "url": "https://vnno-ne-2-tf-multi-playlist-zmp3.zmdcdn.me/Wbo0diyYozY/zhls/playback-realtime/audio/e75e51f26db784e9dda6/audio.m3u8",
+          "format": "hls",
+          "needsProxy": false
+        }
+      ]
+    },
+    {
+      "id": "cai-luong",
+      "name": "Cải Lương & Tân Cổ",
+      "band": "ent",
+      "mode": "playlist",
+      "frequency": "Phát liên tục",
+      "region": "Hương Lan, Chí Tâm, Phi Nhung",
+      "dialPos": 50,
+      "defaultFavorite": true,
+      "tracks": [
+        {
+          "title": "Trích đoạn Bàng Quý Phi — Hương Lan, Phượng Mai",
+          "url": "https://archive.org/download/01.-trich-doan-bang-quy-phi-tan-co-giao-duyen-vien-chau-huong-lan-phuong-mai/01.%20Trich%20doan%20Bang%20Quy%20phi%20%28Tan%20co%20giao%20duyen%29%20%28Vien%20Chau%29%20-%20Huong%20Lan%3B%20Phuong%20Mai.mp3"
+        },
+        {
+          "title": "Câu Chuyện Đầu Năm — Chí Tâm, Phi Nhung, Khả Tú",
+          "url": "https://archive.org/download/01.-trich-doan-bang-quy-phi-tan-co-giao-duyen-vien-chau-huong-lan-phuong-mai/02.%20Cau%20chuyen%20dau%20nam%20%28Tan%20co%20giao%20duyen%29%20%28Hoai%20An%3B%20Loan%20Thao%29%20-%20Chi%20Tam%3B%20Phi%20Nhung%3B%20Kha%20Tu.mp3"
+        },
+        {
+          "title": "Chiều Lên Bản Thượng — Chí Tâm, Phi Nhung",
+          "url": "https://archive.org/download/01.-trich-doan-bang-quy-phi-tan-co-giao-duyen-vien-chau-huong-lan-phuong-mai/03.%20Chieu%20len%20ban%20Thuong%20%28Tan%20co%20giao%20duyen%29%20%28Le%20Dinh%3B%20Yen%20Lang%29%20-%20Chi%20Tam%3B%20Phi%20Nhung.mp3"
+        },
+        {
+          "title": "Tân Cổ Tình Mẹ Trong Tim — Nguyên Tâm, Lệ Thủy",
+          "url": "https://archive.org/download/tan-co-tinh-me-trong-tim-nguyen-tam-le-5ng/TanCoTinhMeTrongTim-NguyenTam-Le_5ng.mp3"
+        }
+      ]
+    },
+    {
+      "id": "truyen-dem-khuya",
+      "name": "Đọc Truyện Đêm Khuya VOV",
+      "band": "ent",
+      "mode": "playlist",
+      "frequency": "Phát liên tục",
+      "region": "Truyện ngắn & Văn học Việt Nam",
+      "dialPos": 69.5,
+      "defaultFavorite": false,
+      "tracks": [
+        {
+          "title": "Cái Nhìn Khắc Khoải (VOV Đọc Truyện Đêm Khuya)",
+          "url": "https://archive.org/download/TruyenDemKhuyaVovMoiNgay/C%C3%A1i%20nh%C3%ACn%20kh%E1%BA%AFc%20kho%E1%BA%A3i%20-%20%C4%90%E1%BB%8Dc%20truy%E1%BB%87n%20%C4%91%C3%AAm%20khuya%20VOV%20%C4%90%C3%A0i%20Ti%E1%BA%BFng%20n%C3%B3i%20Vi%E1%BB%87t%20Nam%20_%20Ti%E1%BB%87c%20tr%C4%83ng.mp3"
+        },
+        {
+          "title": "Gia Đình Má Tám (VOV Đọc Truyện Đêm Khuya)",
+          "url": "https://archive.org/download/TruyenDemKhuyaVovMoiNgay/Gia%20%C4%91%C3%ACnh%20m%C3%A1%20t%C3%A1m%20-%20%C4%90%E1%BB%8Dc%20truy%E1%BB%87n%20%C4%91%C3%AAm%20khuya%20VOV%20%C4%90%C3%A0i%20Ti%E1%BA%BFng%20n%C3%B3i%20Vi%E1%BB%87t%20Nam%20_%20Ch%E1%BB%93i%20m%E1%BB%9Bi.mp3"
+        },
+        {
+          "title": "Mảnh Ghép Cuối Cùng (VOV Đọc Truyện Đêm Khuya)",
+          "url": "https://archive.org/download/TruyenDemKhuyaVovMoiNgay/M%E1%BA%A3nh%20gh%C3%A9p%20cu%E1%BB%91i%20c%C3%B9ng%20-%20%C4%90%E1%BB%8Dc%20truy%E1%BB%87n%20%C4%91%C3%AAm%20khuya%20VOV%20%C4%90%C3%A0i%20Ti%E1%BA%BFng%20n%C3%B3i%20Vi%E1%BB%87t%20Nam%20_%20L%C3%AAn%20ph%E1%BB%91.mp3"
+        },
+        {
+          "title": "Bên Dòng Sông Hương — Khái Hưng",
+          "url": "https://archive.org/download/293ac3033ba9ebae416962aee3d30cd2/00-00-00-ben-dong-song-huong-khai-hung-.mp3"
+        },
+        {
+          "title": "Nghĩa Cái Cưới — Khái Hưng",
+          "url": "https://archive.org/download/293ac3033ba9ebae416962aee3d30cd2/00-11-31-nghia-cai-cuoi-khai-hung-.mp3"
+        },
+        {
+          "title": "Cái Thú Ba Mươi Năm — Khái Hưng",
+          "url": "https://archive.org/download/293ac3033ba9ebae416962aee3d30cd2/00-19-09-cai-thu-ba-muoi-nam-khai-hung-.mp3"
+        },
+        {
+          "title": "Cái Vòng Luẩn Quẩn — Khái Hưng",
+          "url": "https://archive.org/download/293ac3033ba9ebae416962aee3d30cd2/00-38-29-cai-vong-luan-quan-khai-hung-.mp3"
+        }
+      ]
+    },
+    {
+      "id": "kinh-phat",
+      "name": "Kinh Phật & Tịnh Tâm",
+      "band": "ent",
+      "mode": "playlist",
+      "frequency": "Phát liên tục",
+      "region": "Tụng kinh & Niệm Phật",
+      "dialPos": 89,
+      "defaultFavorite": false,
+      "tracks": [
+        {
+          "title": "Kinh Vu Lan Báo Hiếu — Tụng Tiếng Việt",
+          "url": "https://archive.org/download/0001.-kinh-vu-lan/0001.Kinh%20Vu%20Lan.mp3"
+        },
+        {
+          "title": "Chú Đại Bi — Thanh Tịnh Dịu Êm",
+          "url": "https://archive.org/download/551209e4ddada6d56517507884efee3f/tron-bo.mp3"
+        },
+        {
+          "title": "Khuyên Người Niệm Phật",
+          "url": "https://archive.org/download/2b5406b616e0419bb343d55dc7944014/tron-bo.mp3"
+        }
+      ]
+    }
+  ]
+}
