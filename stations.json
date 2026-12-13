@@ -74,12 +74,12 @@
       "defaultFavorite": false,
       "streams": [
         {
-          "url": "https://str.vov.gov.vn/vovlive/vov1vov5Vietnamese.sdp_aac/playlist.m3u8",
+          "url": "https://audio-lss.vov.vn/live/vov1.m3u8",
           "format": "hls",
           "needsProxy": false
         },
         {
-          "url": "https://audio-lss.vov.vn/live/vov1.m3u8",
+          "url": "https://str.vov.gov.vn/vovlive/vov1vov5Vietnamese.sdp_aac/playlist.m3u8",
           "format": "hls",
           "needsProxy": false
         }
@@ -96,12 +96,12 @@
       "defaultFavorite": false,
       "streams": [
         {
-          "url": "https://str.vov.gov.vn/vovlive/vov2.sdp_aac/playlist.m3u8",
+          "url": "https://audio-lss.vov.vn/live/vov2.m3u8",
           "format": "hls",
           "needsProxy": false
         },
         {
-          "url": "https://audio-lss.vov.vn/live/vov2.m3u8",
+          "url": "https://str.vov.gov.vn/vovlive/vov2.sdp_aac/playlist.m3u8",
           "format": "hls",
           "needsProxy": false
         }
@@ -118,12 +118,12 @@
       "defaultFavorite": false,
       "streams": [
         {
-          "url": "https://str.vov.gov.vn/vovlive/vov3.sdp_aac/playlist.m3u8",
+          "url": "https://audio-lss.vov.vn/live/vov3.m3u8",
           "format": "hls",
           "needsProxy": false
         },
         {
-          "url": "https://audio-lss.vov.vn/live/vov3.m3u8",
+          "url": "https://str.vov.gov.vn/vovlive/vov3.sdp_aac/playlist.m3u8",
           "format": "hls",
           "needsProxy": false
         }
@@ -142,6 +142,7 @@
         {
           "url": "https://cdn.thhp.vn/live/285c1421f29d05045909836b37313898e2f/playlist.m3u8",
           "format": "hls",
+          "hasVideoTrack": true,
           "needsProxy": false
         }
       ]
@@ -157,12 +158,12 @@
       "defaultFavorite": true,
       "streams": [
         {
-          "url": "https://str.vov.gov.vn/vovlive/vov1vov5Vietnamese.sdp_aac/playlist.m3u8",
+          "url": "https://audio-lss.vov.vn/live/vov1.m3u8",
           "format": "hls",
           "needsProxy": false
         },
         {
-          "url": "https://audio-lss.vov.vn/live/vov1.m3u8",
+          "url": "https://str.vov.gov.vn/vovlive/vov1vov5Vietnamese.sdp_aac/playlist.m3u8",
           "format": "hls",
           "needsProxy": false
         }
@@ -179,12 +180,12 @@
       "defaultFavorite": false,
       "streams": [
         {
-          "url": "https://str.vov.gov.vn/vovlive/vov2.sdp_aac/playlist.m3u8",
+          "url": "https://audio-lss.vov.vn/live/vov2.m3u8",
           "format": "hls",
           "needsProxy": false
         },
         {
-          "url": "https://audio-lss.vov.vn/live/vov2.m3u8",
+          "url": "https://str.vov.gov.vn/vovlive/vov2.sdp_aac/playlist.m3u8",
           "format": "hls",
           "needsProxy": false
         }
@@ -276,6 +277,7 @@
         {
           "url": "https://vnno-ne-3-tf-multi-playlist-zmp3.zmdcdn.me/BJ7DyJjfG_E/zhls/playback-realtime/audio/5bace800d4453d1b6454/audio.m3u8",
           "format": "hls",
+          "hasVideoTrack": true,
           "needsProxy": false
         }
       ]
@@ -293,23 +295,7 @@
         {
           "url": "https://vnno-ne-2-tf-multi-playlist-zmp3.zmdcdn.me/j20SDlO5EQk/zhls/playback-realtime/audio/59a2ee0ed24b3b15625a/audio.m3u8",
           "format": "hls",
-          "needsProxy": false
-        }
-      ]
-    },
-    {
-      "id": "xone-fm",
-      "name": "XONE FM Âm Nhạc",
-      "band": "ent",
-      "mode": "live",
-      "frequency": "Trực tiếp 24/7",
-      "region": "Âm nhạc giải trí",
-      "dialPos": 20.8,
-      "defaultFavorite": false,
-      "streams": [
-        {
-          "url": "https://vnno-ne-2-tf-multi-playlist-zmp3.zmdcdn.me/Wbo0diyYozY/zhls/playback-realtime/audio/e75e51f26db784e9dda6/audio.m3u8",
-          "format": "hls",
+          "hasVideoTrack": true,
           "needsProxy": false
         }
       ]

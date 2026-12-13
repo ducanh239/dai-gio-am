@@ -41,6 +41,7 @@ function formatTimerShort(seconds) {
 async function init() {
   const appEl = document.getElementById('app');
   const audioEl = document.getElementById('radio-audio');
+  const videoEl = document.getElementById('radio-video');
   const themeMeta = document.getElementById('meta-theme-color');
 
   let catalog;
@@ -100,6 +101,7 @@ async function init() {
 
   const player = createRadioPlayer({
     audio: audioEl,
+    video: videoEl,
     proxyBaseUrl: catalog.proxyBaseUrl || '',
     onStateChange: (info) => {
       appState.playerStatus = info.status;
@@ -321,6 +323,7 @@ async function init() {
       return `
         <div class="transport-stacked">
           <button type="button" id="btn-play-main" data-action="toggle-play"
+            data-btn-state="${isPlaying ? 'stop' : 'play'}"
             class="tap-btn hw-power btn-power-wide ${stateClass}"
             aria-label="${isPlaying ? 'Dừng phát đài' : 'Bấm để nghe đài'}">
             ${isPlaying ? ICONS.stopLg : ICONS.playLg}
@@ -347,6 +350,7 @@ async function init() {
           <span class="btn-side-label">Trước</span>
         </button>
         <button type="button" id="btn-play-main" data-action="toggle-play"
+          data-btn-state="${isPlaying ? 'stop' : 'play'}"
           class="tap-btn hw-power btn-power-circle ${stateClass}"
           aria-label="${isPlaying ? 'Dừng phát đài' : 'Bấm để nghe đài'}">
           ${isPlaying ? ICONS.stopLg : ICONS.playLg}
@@ -392,13 +396,17 @@ async function init() {
 
     if (playBtn) {
       const isPlaying = appState.playing;
+      const nextBtnState = isPlaying ? 'stop' : 'play';
       playBtn.classList.toggle('is-stop', isPlaying);
       playBtn.classList.toggle('is-play', !isPlaying);
       playBtn.setAttribute('aria-label', isPlaying ? 'Dừng phát đài' : 'Bấm để nghe đài');
-      if (appState.controlsLayout === 'stacked') {
-        playBtn.innerHTML = `${isPlaying ? ICONS.stopLg : ICONS.playLg}<span>${isPlaying ? 'DỪNG PHÁT ĐÀI' : 'BẤM ĐỂ NGHE ĐÀI'}</span>`;
-      } else {
-        playBtn.innerHTML = `${isPlaying ? ICONS.stopLg : ICONS.playLg}<span class="btn-power-label">${isPlaying ? 'DỪNG' : 'NGHE'}</span>`;
+      if (playBtn.dataset.btnState !== nextBtnState) {
+        playBtn.dataset.btnState = nextBtnState;
+        if (appState.controlsLayout === 'stacked') {
+          playBtn.innerHTML = `${isPlaying ? ICONS.stopLg : ICONS.playLg}<span>${isPlaying ? 'DỪNG PHÁT ĐÀI' : 'BẤM ĐỂ NGHE ĐÀI'}</span>`;
+        } else {
+          playBtn.innerHTML = `${isPlaying ? ICONS.stopLg : ICONS.playLg}<span class="btn-power-label">${isPlaying ? 'DỪNG' : 'NGHE'}</span>`;
+        }
       }
     }
 

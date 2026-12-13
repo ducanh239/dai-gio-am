@@ -2,6 +2,9 @@ import { getPlaylistPosition, savePlaylistPosition } from '../storage.js';
 import { setMediaPlaybackState, updateMediaMetadata } from './mediaSession.js';
 
 const BACKOFF_MS = [2000, 4000, 8000, 15000];
+const INITIAL_LOAD_TIMEOUT_MS = 9000;
+const RECOVERY_TIMEOUT_MS = 6000;
+const STALL_TIMEOUT_MS = 10000;
 
 const STATUS_LABELS = {
   idle: 'Sẵn sàng — bấm NGHE',
@@ -13,11 +16,16 @@ const STATUS_LABELS = {
   error: 'Đài tạm gián đoạn — mời chọn đài khác'
 };
 
-export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onTimeUpdate }) {
-  const supportsNativeHls = Boolean(
-    audio && audio.canPlayType && audio.canPlayType('application/vnd.apple.mpegurl')
+export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onStateChange, onTimeUpdate }) {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const isIosSafari =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const preferNativeHls = Boolean(
+    isIosSafari && audio && audio.canPlayType && audio.canPlayType('application/vnd.apple.mpegurl')
   );
 
+  let activeMedia = audio;
   let hlsLoadPromise = null;
   let hlsInstance = null;
   let currentStation = null;
@@ -28,16 +36,21 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
   let trackErrorCount = 0;
   let pendingResumeTime = 0;
   let lastSavedSec = -1;
+  let lastMediaTime = -1;
   let wantPlaying = false;
   let status = 'idle';
   let loadGeneration = 0;
   let reconnectTimer = null;
   let reconnectAttempt = 0;
+  let loadWatchdog = null;
   let hlsNetworkRetryUsed = false;
+  let hlsMediaRetryUsed = false;
+  let hlsWatchdogRetryUsed = false;
+  let forceVideoFallback = false;
   let suppressPauseSync = false;
 
   function ensureHlsLoaded() {
-    if (supportsNativeHls) return Promise.resolve(null);
+    if (preferNativeHls) return Promise.resolve(null);
     if (window.Hls) return Promise.resolve(window.Hls);
     if (hlsLoadPromise) return hlsLoadPromise;
 
@@ -65,7 +78,7 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
   }
 
   // Preload hls.min.js quietly on non-Safari devices so tap-to-play stays snappy
-  if (!supportsNativeHls) {
+  if (!preferNativeHls) {
     ensureHlsLoaded().catch(() => {});
   }
 
@@ -84,6 +97,13 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
     }
   }
 
+  function clearWatchdog() {
+    if (loadWatchdog !== null) {
+      window.clearTimeout(loadWatchdog);
+      loadWatchdog = null;
+    }
+  }
+
   function destroyHls() {
     if (hlsInstance) {
       try {
@@ -93,6 +113,27 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
       }
       hlsInstance = null;
     }
+  }
+
+  function deactivateElement(el) {
+    if (!el) return;
+    try {
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+    } catch {
+      // Ignore
+    }
+  }
+
+  function switchActiveMedia(nextEl) {
+    const target = nextEl || audio;
+    if (target === activeMedia) return;
+    suppressPauseSync = true;
+    deactivateElement(activeMedia);
+    activeMedia = target;
+    lastMediaTime = -1;
+    window.setTimeout(() => { suppressPauseSync = false; }, 0);
   }
 
   function emit(nextStatus) {
@@ -111,18 +152,40 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
 
   function persistCurrentPlaylistTime() {
     if (currentStation && currentMode === 'playlist') {
-      savePlaylistPosition(currentStation.id, currentTrackIndex, audio.currentTime || 0);
+      savePlaylistPosition(currentStation.id, currentTrackIndex, activeMedia.currentTime || 0);
     }
   }
 
-  function attemptAudioPlay(gen) {
+  function armWatchdog(gen, ms = INITIAL_LOAD_TIMEOUT_MS) {
+    clearWatchdog();
+    if (!wantPlaying || gen !== loadGeneration) return;
+    loadWatchdog = window.setTimeout(() => {
+      if (!wantPlaying || gen !== loadGeneration) return;
+      if (hlsInstance && !hlsWatchdogRetryUsed) {
+        hlsWatchdogRetryUsed = true;
+        emit('reconnecting');
+        try {
+          hlsInstance.startLoad();
+          armWatchdog(gen, RECOVERY_TIMEOUT_MS);
+          return;
+        } catch {
+          // Fall through to failover
+        }
+      }
+      destroyHls();
+      handleFailure(gen);
+    }, ms);
+  }
+
+  function attemptMediaPlay(gen) {
     if (gen !== loadGeneration || !wantPlaying) return;
     try {
-      const promise = audio.play();
+      const promise = activeMedia.play();
       if (promise && typeof promise.catch === 'function') {
         promise.catch((err) => {
           if (gen !== loadGeneration) return;
           if (err && err.name === 'NotAllowedError') {
+            clearWatchdog();
             wantPlaying = false;
             setMediaPlaybackState('paused');
             emit('paused');
@@ -139,6 +202,7 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
 
   function scheduleReconnect(gen) {
     clearReconnectTimer();
+    clearWatchdog();
     if (!wantPlaying || gen !== loadGeneration) return;
     const delay = BACKOFF_MS[Math.min(reconnectAttempt, BACKOFF_MS.length - 1)];
     reconnectAttempt += 1;
@@ -153,17 +217,20 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
       }
       streamIndex = 0;
       trackErrorCount = 0;
+      forceVideoFallback = false;
       startCurrentSource(gen);
     }, delay);
   }
 
   function handleFailure(gen) {
+    clearWatchdog();
     if (!wantPlaying || gen !== loadGeneration || !currentStation) return;
 
     if (currentMode === 'live') {
       const streams = currentStation.streams || [];
       if (streamIndex + 1 < streams.length) {
         streamIndex += 1;
+        forceVideoFallback = false;
         startCurrentSource(gen);
         return;
       }
@@ -188,10 +255,14 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
   async function startCurrentSource(gen) {
     if (!currentStation || gen !== loadGeneration) return;
     clearReconnectTimer();
+    clearWatchdog();
+    lastMediaTime = -1;
+    hlsWatchdogRetryUsed = false;
     emit('connecting');
 
     if (currentMode === 'playlist') {
       destroyHls();
+      switchActiveMedia(audio);
       const tracks = currentStation.tracks || [];
       if (!tracks.length) {
         wantPlaying = false;
@@ -204,9 +275,10 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
       updateMediaMetadata(currentStation, currentTrackTitle);
       emit('connecting');
 
-      audio.src = track.url;
-      audio.load();
-      attemptAudioPlay(gen);
+      armWatchdog(gen, INITIAL_LOAD_TIMEOUT_MS);
+      activeMedia.src = track.url;
+      activeMedia.load();
+      attemptMediaPlay(gen);
       return;
     }
 
@@ -222,7 +294,9 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
     }
 
     const url = resolveUrl(stream);
-    const useHlsJs = stream.format === 'hls' && !supportsNativeHls;
+    const useHlsJs = stream.format === 'hls' && !preferNativeHls;
+    const targetEl = useHlsJs && (stream.hasVideoTrack || forceVideoFallback) && video ? video : audio;
+    switchActiveMedia(targetEl);
 
     if (useHlsJs) {
       try {
@@ -232,24 +306,47 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
         if (Hls && Hls.isSupported()) {
           destroyHls();
           hlsNetworkRetryUsed = false;
+          hlsMediaRetryUsed = false;
           const hls = new Hls({
             enableWorker: true,
             lowLatencyMode: false,
-            backBufferLength: 30,
-            maxBufferLength: 30
+            liveSyncDurationCount: 2,
+            liveMaxLatencyDurationCount: 6,
+            maxBufferLength: 20,
+            backBufferLength: 15,
+            manifestLoadingTimeOut: 8000,
+            levelLoadingTimeOut: 8000,
+            fragLoadingTimeOut: 10000,
+            nudgeMaxRetry: 5
           });
           hlsInstance = hls;
 
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             if (gen !== loadGeneration || !wantPlaying) return;
-            attemptAudioPlay(gen);
+            attemptMediaPlay(gen);
           });
 
           hls.on(Hls.Events.ERROR, (_, data) => {
-            if (gen !== loadGeneration || !wantPlaying || !data || !data.fatal) return;
+            if (gen !== loadGeneration || !wantPlaying || !data) return;
+
+            if (
+              data.details === Hls.ErrorDetails.BUFFER_ADD_CODEC_ERROR &&
+              activeMedia === audio &&
+              video &&
+              !forceVideoFallback
+            ) {
+              forceVideoFallback = true;
+              destroyHls();
+              startCurrentSource(gen);
+              return;
+            }
+
+            if (!data.fatal) return;
+
             if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !hlsNetworkRetryUsed) {
               hlsNetworkRetryUsed = true;
               emit('reconnecting');
+              armWatchdog(gen, RECOVERY_TIMEOUT_MS);
               try {
                 hls.startLoad();
                 return;
@@ -257,7 +354,9 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
                 // Fall through to failover
               }
             }
-            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !hlsMediaRetryUsed) {
+              hlsMediaRetryUsed = true;
+              armWatchdog(gen, RECOVERY_TIMEOUT_MS);
               try {
                 hls.recoverMediaError();
                 return;
@@ -269,7 +368,8 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
             handleFailure(gen);
           });
 
-          hls.attachMedia(audio);
+          armWatchdog(gen, INITIAL_LOAD_TIMEOUT_MS);
+          hls.attachMedia(activeMedia);
           hls.loadSource(url);
           return;
         }
@@ -282,15 +382,17 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
 
     // Native HLS (iOS Safari) or standard MP3/AAC stream
     destroyHls();
-    audio.src = url;
-    audio.load();
-    attemptAudioPlay(gen);
+    armWatchdog(gen, INITIAL_LOAD_TIMEOUT_MS);
+    activeMedia.src = url;
+    activeMedia.load();
+    attemptMediaPlay(gen);
   }
 
   function loadStation(station, autoPlay = true) {
     if (!station) return;
     persistCurrentPlaylistTime();
     clearReconnectTimer();
+    clearWatchdog();
     destroyHls();
 
     loadGeneration += 1;
@@ -302,6 +404,8 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
     trackErrorCount = 0;
     reconnectAttempt = 0;
     lastSavedSec = -1;
+    lastMediaTime = -1;
+    forceVideoFallback = false;
 
     if (currentMode === 'playlist') {
       const saved = getPlaylistPosition(station.id);
@@ -320,15 +424,10 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
     if (!autoPlay) {
       wantPlaying = false;
       suppressPauseSync = true;
-      try {
-        audio.pause();
-        audio.removeAttribute('src');
-        audio.load();
-      } catch {
-        // Ignore
-      } finally {
-        window.setTimeout(() => { suppressPauseSync = false; }, 0);
-      }
+      deactivateElement(audio);
+      deactivateElement(video);
+      activeMedia = audio;
+      window.setTimeout(() => { suppressPauseSync = false; }, 0);
       setMediaPlaybackState('paused');
       emit('idle');
       return;
@@ -348,11 +447,12 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
     reconnectAttempt = 0;
     streamIndex = 0;
     trackErrorCount = 0;
+    forceVideoFallback = false;
 
-    if (currentMode === 'playlist' && audio.src) {
-      // Resume already-loaded track cleanly
+    if (currentMode === 'playlist' && activeMedia.src) {
       emit('connecting');
-      attemptAudioPlay(gen);
+      armWatchdog(gen, INITIAL_LOAD_TIMEOUT_MS);
+      attemptMediaPlay(gen);
       return;
     }
 
@@ -362,12 +462,14 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
   function pause() {
     persistCurrentPlaylistTime();
     clearReconnectTimer();
+    clearWatchdog();
     loadGeneration += 1;
     wantPlaying = false;
+    lastMediaTime = -1;
     suppressPauseSync = true;
 
     try {
-      audio.pause();
+      activeMedia.pause();
     } catch {
       // Ignore
     }
@@ -375,12 +477,7 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
     // For live streams, detach source cleanly so mobile data doesn't keep buffering in background
     if (currentMode === 'live') {
       destroyHls();
-      try {
-        audio.removeAttribute('src');
-        audio.load();
-      } catch {
-        // Ignore
-      }
+      deactivateElement(activeMedia);
     }
 
     window.setTimeout(() => { suppressPauseSync = false; }, 0);
@@ -396,94 +493,116 @@ export function createRadioPlayer({ audio, proxyBaseUrl = '', onStateChange, onT
     }
   }
 
-  // Audio element events
-  audio.addEventListener('loadedmetadata', () => {
-    if (currentMode === 'playlist' && pendingResumeTime > 5) {
-      const dur = audio.duration;
-      if (!dur || !Number.isFinite(dur) || pendingResumeTime < dur - 10) {
-        try {
-          audio.currentTime = pendingResumeTime;
-        } catch {
-          // Ignore seek errors before ready
+  function bindMediaEvents(el) {
+    if (!el) return;
+
+    el.addEventListener('loadedmetadata', () => {
+      if (el !== activeMedia) return;
+      if (currentMode === 'playlist' && pendingResumeTime > 5) {
+        const dur = el.duration;
+        if (!dur || !Number.isFinite(dur) || pendingResumeTime < dur - 10) {
+          try {
+            el.currentTime = pendingResumeTime;
+          } catch {
+            // Ignore seek errors before ready
+          }
+        }
+        pendingResumeTime = 0;
+      }
+    });
+
+    el.addEventListener('playing', () => {
+      if (el !== activeMedia || !wantPlaying) return;
+      clearWatchdog();
+      reconnectAttempt = 0;
+      trackErrorCount = 0;
+      setMediaPlaybackState('playing');
+      emit('playing');
+    });
+
+    el.addEventListener('waiting', () => {
+      if (el !== activeMedia || !wantPlaying) return;
+      if (el.readyState < 3) {
+        emit('buffering');
+        armWatchdog(loadGeneration, STALL_TIMEOUT_MS);
+      }
+    });
+
+    el.addEventListener('pause', () => {
+      if (el !== activeMedia) return;
+      if (!suppressPauseSync && wantPlaying && !el.ended) {
+        if (el.readyState >= 2 && (el.currentSrc || hlsInstance)) {
+          clearWatchdog();
+          wantPlaying = false;
+          persistCurrentPlaylistTime();
+          setMediaPlaybackState('paused');
+          emit('paused');
         }
       }
-      pendingResumeTime = 0;
-    }
-  });
+    });
 
-  audio.addEventListener('playing', () => {
-    reconnectAttempt = 0;
-    trackErrorCount = 0;
-    setMediaPlaybackState('playing');
-    emit('playing');
-  });
-
-  audio.addEventListener('waiting', () => {
-    if (wantPlaying) emit('buffering');
-  });
-
-  audio.addEventListener('stalled', () => {
-    if (wantPlaying && status === 'playing') {
-      emit('buffering');
-    }
-  });
-
-  audio.addEventListener('pause', () => {
-    // External pause (e.g., phone call, unplugging headphones, or OS lockscreen pause)
-    if (!suppressPauseSync && wantPlaying && !audio.ended) {
-      if (audio.readyState >= 2 && (audio.currentSrc || hlsInstance)) {
-        wantPlaying = false;
-        persistCurrentPlaylistTime();
-        setMediaPlaybackState('paused');
-        emit('paused');
+    el.addEventListener('ended', () => {
+      if (el !== activeMedia) return;
+      if (currentMode === 'playlist' && currentStation && wantPlaying) {
+        const tracks = currentStation.tracks || [];
+        if (!tracks.length) return;
+        currentTrackIndex = (currentTrackIndex + 1) % tracks.length;
+        pendingResumeTime = 0;
+        savePlaylistPosition(currentStation.id, currentTrackIndex, 0);
+        loadGeneration += 1;
+        startCurrentSource(loadGeneration);
+      } else if (wantPlaying) {
+        handleFailure(loadGeneration);
       }
-    }
-  });
+    });
 
-  audio.addEventListener('ended', () => {
-    if (currentMode === 'playlist' && currentStation && wantPlaying) {
-      const tracks = currentStation.tracks || [];
-      if (!tracks.length) return;
-      currentTrackIndex = (currentTrackIndex + 1) % tracks.length;
-      pendingResumeTime = 0;
-      savePlaylistPosition(currentStation.id, currentTrackIndex, 0);
-      loadGeneration += 1;
-      startCurrentSource(loadGeneration);
-    } else if (wantPlaying) {
+    el.addEventListener('error', () => {
+      if (el !== activeMedia || !wantPlaying) return;
+      if (!el.getAttribute('src')) return;
       handleFailure(loadGeneration);
-    }
-  });
+    });
 
-  audio.addEventListener('error', () => {
-    if (!wantPlaying) return;
-    // Ignore errors triggered intentionally by clearing src on pause
-    if (!audio.getAttribute('src')) return;
-    handleFailure(loadGeneration);
-  });
-
-  audio.addEventListener('timeupdate', () => {
-    if (typeof onTimeUpdate === 'function') {
-      onTimeUpdate();
-    }
-    if (currentMode === 'playlist' && currentStation && wantPlaying) {
-      const sec = Math.floor(audio.currentTime || 0);
-      if (sec > 0 && Math.abs(sec - lastSavedSec) >= 5) {
-        lastSavedSec = sec;
-        savePlaylistPosition(currentStation.id, currentTrackIndex, sec);
+    el.addEventListener('timeupdate', () => {
+      if (el !== activeMedia) return;
+      if (typeof onTimeUpdate === 'function') {
+        onTimeUpdate();
       }
-    }
-  });
+      const curTime = el.currentTime || 0;
+      if (wantPlaying && !el.paused && curTime > 0 && curTime !== lastMediaTime) {
+        lastMediaTime = curTime;
+        clearWatchdog();
+        reconnectAttempt = 0;
+        trackErrorCount = 0;
+        if (status !== 'playing') {
+          setMediaPlaybackState('playing');
+          emit('playing');
+        }
+      }
+      if (currentMode === 'playlist' && currentStation && wantPlaying) {
+        const sec = Math.floor(curTime);
+        if (sec > 0 && Math.abs(sec - lastSavedSec) >= 5) {
+          lastSavedSec = sec;
+          savePlaylistPosition(currentStation.id, currentTrackIndex, sec);
+        }
+      }
+    });
+  }
+
+  bindMediaEvents(audio);
+  bindMediaEvents(video);
 
   window.addEventListener('offline', () => {
     if (wantPlaying) emit('reconnecting');
   });
 
   window.addEventListener('online', () => {
-    if (wantPlaying && (status === 'reconnecting' || status === 'error')) {
+    if (wantPlaying && (status === 'reconnecting' || status === 'error' || status === 'buffering')) {
       clearReconnectTimer();
+      clearWatchdog();
       reconnectAttempt = 0;
       streamIndex = 0;
       trackErrorCount = 0;
+      forceVideoFallback = false;
       loadGeneration += 1;
       startCurrentSource(loadGeneration);
     }

@@ -161,6 +161,15 @@ body.scale-xl {
   display: none !important;
 }
 
+.sr-media {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  left: -9999px;
+}
+
 /* =====================================================
    TOP RADIO CHASSIS
    ===================================================== */

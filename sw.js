@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dai-gio-am-v2';
+const CACHE_NAME = 'dai-gio-am-v4';
 
 const APP_SHELL = [
   './',
