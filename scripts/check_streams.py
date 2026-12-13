@@ -121,6 +121,13 @@ def main() -> int:
                 print(f"[{tag}] {sid} (stream #{idx} - {name}): {detail}")
                 if not ok:
                     failures.append(f"{sid} stream #{idx}: {detail} ({stream['url']})")
+            for idx, track in enumerate(station.get("fallbackTracks", []), start=1):
+                total_checks += 1
+                ok, detail = check_url(track["url"], "audio")
+                tag = "OK  " if ok else "FAIL"
+                print(f"[{tag}] {sid} (fallback #{idx} - {track['title']}): {detail}")
+                if not ok:
+                    failures.append(f"{sid} fallback #{idx} ({track['title']}): {detail}")
         else:
             for idx, track in enumerate(station.get("tracks", []), start=1):
                 total_checks += 1

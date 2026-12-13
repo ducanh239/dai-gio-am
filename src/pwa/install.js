@@ -21,7 +21,7 @@ export function isStandalonePwa() {
   return Boolean(displayStandalone || iosStandalone);
 }
 
-export function initPwaInstall({ onAvailabilityChange }) {
+export function initPwaInstall({ onAvailabilityChange, canAutoReload } = {}) {
   let deferredPrompt = null;
 
   function notify() {
@@ -62,6 +62,16 @@ export function initPwaInstall({ onAvailabilityChange }) {
   }
 
   if ('serviceWorker' in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloadingForUpdate = false;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloadingForUpdate) return;
+      if (typeof canAutoReload === 'function' && !canAutoReload()) return;
+      reloadingForUpdate = true;
+      window.location.reload();
+    });
+
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });

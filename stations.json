@@ -142,7 +142,6 @@
         {
           "url": "https://cdn.thhp.vn/live/285c1421f29d05045909836b37313898e2f/playlist.m3u8",
           "format": "hls",
-          "hasVideoTrack": true,
           "needsProxy": false
         }
       ]
@@ -277,8 +276,21 @@
         {
           "url": "https://vnno-ne-3-tf-multi-playlist-zmp3.zmdcdn.me/BJ7DyJjfG_E/zhls/playback-realtime/audio/5bace800d4453d1b6454/audio.m3u8",
           "format": "hls",
-          "hasVideoTrack": true,
           "needsProxy": false
+        }
+      ],
+      "fallbackTracks": [
+        {
+          "title": "Hai Mùa Mưa — Tuyển Tập Bolero",
+          "url": "https://archive.org/download/hai-mua-mua-bang-tam-bolero-nhung-ngay-mua-v.-a-playlist-nhac-cua-tui/Hai%20M%C3%B9a%20M%C6%B0a%20-%20B%C4%83ng%20T%C3%A2m%20-%20Bolero%20Nh%E1%BB%AFng%20Ng%C3%A0y%20M%C6%B0a%20-%20V.A%20-%20Playlist%20NhacCuaTui.mp3"
+        },
+        {
+          "title": "Hòa Tấu Saxo-Guitar — Sang Ngang (Khúc 1)",
+          "url": "https://archive.org/download/vn-audiophile-nhac-khong-loi-hoa-tau-saxo-guitar-sang-ngang-2006-fba2a7/track-01.mp3"
+        },
+        {
+          "title": "Hòa Tấu Saxo-Guitar — Sang Ngang (Khúc 2)",
+          "url": "https://archive.org/download/vn-audiophile-nhac-khong-loi-hoa-tau-saxo-guitar-sang-ngang-2006-fba2a7/track-02.mp3"
         }
       ]
     },
@@ -295,8 +307,21 @@
         {
           "url": "https://vnno-ne-2-tf-multi-playlist-zmp3.zmdcdn.me/j20SDlO5EQk/zhls/playback-realtime/audio/59a2ee0ed24b3b15625a/audio.m3u8",
           "format": "hls",
-          "hasVideoTrack": true,
           "needsProxy": false
+        }
+      ],
+      "fallbackTracks": [
+        {
+          "title": "Hòa Tấu Xuân Hiếu — Hãy Về Đây Bên Anh (Khúc 1)",
+          "url": "https://archive.org/download/vn-audiophile-nhac-khong-loi-hoa-tau-xuan-hieu-saxophonist-vol-7-hay-ve-da-e0a8c6/track-01.mp3"
+        },
+        {
+          "title": "Hòa Tấu Xuân Hiếu — Hãy Về Đây Bên Anh (Khúc 2)",
+          "url": "https://archive.org/download/vn-audiophile-nhac-khong-loi-hoa-tau-xuan-hieu-saxophonist-vol-7-hay-ve-da-e0a8c6/track-02.mp3"
+        },
+        {
+          "title": "Hòa Tấu Xuân Hiếu — Hãy Về Đây Bên Anh (Khúc 3)",
+          "url": "https://archive.org/download/vn-audiophile-nhac-khong-loi-hoa-tau-xuan-hieu-saxophonist-vol-7-hay-ve-da-e0a8c6/track-03.mp3"
         }
       ]
     },

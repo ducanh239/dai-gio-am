@@ -1,3 +1,28 @@
+let cachedViVoice = null;
+
+function refreshVoices() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    cachedViVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi')) || null;
+  } catch {
+    cachedViVoice = null;
+  }
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  refreshVoices();
+  try {
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    } else {
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+  } catch {
+    // Ignore on browsers without voiceschanged listener support
+  }
+}
+
 export function tapFeedback() {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -24,14 +49,16 @@ export function speakStation(station, enabled) {
     const synth = window.speechSynthesis;
     synth.cancel();
 
+    if (!cachedViVoice) {
+      refreshVoices();
+    }
+
     const utterance = new SpeechSynthesisUtterance(formatReadableChannel(station));
     utterance.lang = 'vi-VN';
     utterance.rate = 0.96;
 
-    const voices = synth.getVoices ? synth.getVoices() : [];
-    const viVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi'));
-    if (viVoice) {
-      utterance.voice = viVoice;
+    if (cachedViVoice) {
+      utterance.voice = cachedViVoice;
     }
 
     synth.speak(utterance);

@@ -1,8 +1,9 @@
-const CACHE_NAME = 'dai-gio-am-v5';
+const CACHE_NAME = 'dai-gio-am-v6';
 
 const APP_SHELL = [
   './',
   './index.html',
+  './favicon.ico',
   './manifest.webmanifest',
   './assets/css/styles.css',
   './stations.json',
@@ -49,14 +50,13 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (AUDIO_EXT_RE.test(url.pathname)) return;
 
-  const isDocumentOrCatalog =
+  // Network-First for all core app code, styles, HTML, and catalog to prevent version skew
+  const isNetworkFirst =
     request.mode === 'navigate' ||
-    url.pathname.endsWith('/index.html') ||
-    url.pathname.endsWith('/stations.json') ||
-    url.pathname === '/';
+    url.pathname === '/' ||
+    (/\.(html|json|css|js)$/i.test(url.pathname) && !url.pathname.includes('/vendor/'));
 
-  if (isDocumentOrCatalog) {
-    // Network-first so channel updates arrive immediately when online
+  if (isNetworkFirst) {
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first with background refresh for app shell assets and optional vendor/hls.min.js
+  // Cache-First with background refresh for vendor/hls.min.js, icons, manifest, favicon
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

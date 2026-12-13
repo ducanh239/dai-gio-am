@@ -107,9 +107,7 @@ async function init() {
     proxyBaseUrl: catalog.proxyBaseUrl || '',
     onStateChange: (info) => {
       appState.playerStatus = info.status;
-      appState.playerStatusText = info.status === 'paused' && !appState.playing && info.statusText === 'Đã dừng'
-        ? 'Đã dừng'
-        : info.statusText;
+      appState.playerStatusText = info.statusText;
       appState.loadPercent = typeof info.loadPercent === 'number' ? info.loadPercent : 0;
       appState.isLoading = Boolean(info.isLoading);
       appState.playing = info.playing;
@@ -128,8 +126,10 @@ async function init() {
     },
     onExpire: () => {
       appState.sleepRemainingSec = 0;
-      player.pause();
-      showToast('Đã hết giờ hẹn — đài tự động tắt');
+      if (appState.playing) {
+        player.pause();
+        showToast('Đã hết giờ hẹn — đài tự động tắt');
+      }
       updateDynamicRegions();
     }
   });
@@ -138,7 +138,8 @@ async function init() {
     onAvailabilityChange: (mode) => {
       appState.installMode = mode;
       renderApp();
-    }
+    },
+    canAutoReload: () => !appState.playing
   });
   appState.installMode = pwa.getInstallMode();
 
@@ -194,8 +195,10 @@ async function init() {
     renderApp();
   }
 
-  function stepStation(delta) {
-    const list = getVisibleStations();
+  function stepStation(delta, preferPlayingBand = false) {
+    const current = getCurrentStation();
+    const targetBand = preferPlayingBand && current ? current.band : appState.band;
+    const list = getVisibleStations(targetBand);
     if (!list.length) return;
     const idx = list.findIndex((s) => s.id === appState.stationId);
     const nextIdx = idx === -1 ? 0 : (idx + delta + list.length) % list.length;
@@ -222,10 +225,10 @@ async function init() {
       player.pause();
     },
     onPrev: () => {
-      stepStation(-1);
+      stepStation(-1, true);
     },
     onNext: () => {
-      stepStation(1);
+      stepStation(1, true);
     }
   });
 
@@ -312,7 +315,7 @@ async function init() {
 
   function statusDotColor() {
     if (appState.playerStatus === 'playing') return 'var(--status-ok)';
-    if (appState.isLoading || appState.playerStatus === 'reconnecting') {
+    if (appState.isLoading || appState.playerStatus === 'reconnecting' || appState.playerStatus === 'tapToPlay') {
       return 'var(--status-warn)';
     }
     if (appState.playerStatus === 'error') return 'var(--status-err)';
@@ -441,6 +444,58 @@ async function init() {
     updateTimerPill();
   }
 
+  function renderStationCardsHtml(list) {
+    return list.map((item, idx) => {
+      const active = item.id === appState.stationId;
+      const isFav = appState.favorites.has(item.id);
+      const num = String(idx + 1).padStart(2, '0');
+      return `
+        <div class="station-card ${active ? 'is-active' : ''}">
+          <button type="button" data-action="select-station" data-station="${escapeHtml(item.id)}"
+            class="tap-btn station-select"
+            aria-current="${active ? 'true' : 'false'}">
+            <span class="preset-num">${num}</span>
+            <span class="station-info">
+              <span class="station-card-name" style="display:block;">${escapeHtml(item.name)}</span>
+              <span class="station-card-meta">
+                <span>${escapeHtml(item.frequency)}</span>
+                ${item.mode === 'playlist' ? '<span class="mode-tag">Liên tục 24/7</span>' : ''}
+                ${isFav ? '<span class="pin-tag">• Đã ghim</span>' : ''}
+              </span>
+            </span>
+          </button>
+          <button type="button" data-action="toggle-fav" data-station="${escapeHtml(item.id)}"
+            class="tap-btn station-fav-btn ${isFav ? 'is-fav' : ''}"
+            aria-label="${isFav ? 'Bỏ ghim' : 'Ghim'} đài ${escapeHtml(item.name)}"
+            aria-pressed="${isFav}">
+            ${isFav ? ICONS.starOn : ICONS.starOff}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateBandAndListUi({ resetScroll = false } = {}) {
+    appEl.querySelectorAll('.band-btn').forEach((btn) => {
+      const active = btn.dataset.band === appState.band;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    const listEl = appEl.querySelector('.station-list');
+    if (!listEl) {
+      renderApp();
+      return;
+    }
+    const prevScrollTop = listEl.scrollTop;
+    const list = getVisibleStations();
+    listEl.innerHTML = `
+      ${renderStationCardsHtml(list)}
+      ${pwa.isIos() ? '<p class="ios-volume-hint">Chỉnh âm lượng to nhỏ bằng 2 nút bên sườn máy iPhone.</p>' : ''}
+    `;
+    listEl.scrollTop = resetScroll ? 0 : prevScrollTop;
+  }
+
   function renderApp() {
     applyBodyTheme();
 
@@ -554,34 +609,7 @@ async function init() {
 
       <!-- Station List -->
       <main class="station-list" aria-label="Danh sách kênh radio">
-        ${list.map((item, idx) => {
-          const active = item.id === appState.stationId;
-          const isFav = appState.favorites.has(item.id);
-          const num = String(idx + 1).padStart(2, '0');
-          return `
-            <div class="station-card ${active ? 'is-active' : ''}">
-              <button type="button" data-action="select-station" data-station="${escapeHtml(item.id)}"
-                class="tap-btn station-select"
-                aria-current="${active ? 'true' : 'false'}">
-                <span class="preset-num">${num}</span>
-                <span class="station-info">
-                  <span class="station-card-name" style="display:block;">${escapeHtml(item.name)}</span>
-                  <span class="station-card-meta">
-                    <span>${escapeHtml(item.frequency)}</span>
-                    ${item.mode === 'playlist' ? '<span class="mode-tag">Liên tục 24/7</span>' : ''}
-                    ${isFav ? '<span class="pin-tag">• Đã ghim</span>' : ''}
-                  </span>
-                </span>
-              </button>
-              <button type="button" data-action="toggle-fav" data-station="${escapeHtml(item.id)}"
-                class="tap-btn station-fav-btn ${isFav ? 'is-fav' : ''}"
-                aria-label="${isFav ? 'Bỏ ghim' : 'Ghim'} đài ${escapeHtml(item.name)}"
-                aria-pressed="${isFav}">
-                ${isFav ? ICONS.starOn : ICONS.starOff}
-              </button>
-            </div>
-          `;
-        }).join('')}
+        ${renderStationCardsHtml(list)}
 
         ${pwa.isIos() ? '<p class="ios-volume-hint">Chỉnh âm lượng to nhỏ bằng 2 nút bên sườn máy iPhone.</p>' : ''}
       </main>
@@ -682,7 +710,7 @@ async function init() {
       case 'band':
         appState.band = target.dataset.band;
         savePreferences({ lastBand: appState.band });
-        renderApp();
+        updateBandAndListUi({ resetScroll: true });
         break;
 
       case 'select-station':
@@ -711,7 +739,7 @@ async function init() {
           showToast('Đã ghim lên đầu danh sách');
         }
         savePreferences({ favorites: Array.from(appState.favorites) });
-        renderApp();
+        updateBandAndListUi({ resetScroll: false });
         break;
       }
 

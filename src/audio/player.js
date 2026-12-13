@@ -2,8 +2,8 @@ import { getPlaylistPosition, savePlaylistPosition } from '../storage.js';
 import { setMediaPlaybackState, updateMediaMetadata } from './mediaSession.js';
 
 const BACKOFF_MS = [2000, 4000, 8000, 15000];
-const STALL_FREEZE_MS = 4500;
-const MAX_LOAD_WAIT_MS = 14000;
+const STALL_FREEZE_MS = 8000;
+const MAX_LOAD_WAIT_MS = 18000;
 const STALL_CHECK_INTERVAL_MS = 500;
 
 const STATUS_LABELS = {
@@ -13,6 +13,7 @@ const STATUS_LABELS = {
   reloading: 'Đang tải lại 0%',
   playing: 'Đang phát',
   reconnecting: 'Mất mạng — đang tự nối lại...',
+  tapToPlay: 'Bấm NGHE thêm 1 lần',
   paused: 'Đã dừng',
   error: 'Đài tạm gián đoạn — mời chọn đài khác'
 };
@@ -59,6 +60,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
   let hlsInstance = null;
   let currentStation = null;
   let currentMode = 'live';
+  let usingFallbackPlaylist = false;
   let currentTrackIndex = 0;
   let currentTrackTitle = '';
   let streamIndex = 0;
@@ -79,7 +81,17 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
   let hlsNetworkRetryUsed = false;
   let hlsMediaRetryUsed = false;
   let forceVideoFallback = false;
-  let suppressPauseSync = false;
+  let suppressPauseUntil = 0;
+
+  function suppressPauseFor(ms = 450) {
+    suppressPauseUntil = Math.max(suppressPauseUntil, Date.now() + ms);
+  }
+
+  function getActiveTracks() {
+    if (!currentStation) return [];
+    const list = usingFallbackPlaylist ? currentStation.fallbackTracks : currentStation.tracks;
+    return Array.isArray(list) ? list : [];
+  }
 
   function ensureHlsLoaded() {
     if (preferNativeHls) return Promise.resolve(null);
@@ -149,6 +161,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
 
   function deactivateElement(el) {
     if (!el) return;
+    suppressPauseFor(450);
     try {
       el.pause();
       el.removeAttribute('src');
@@ -161,11 +174,9 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
   function switchActiveMedia(nextEl) {
     const target = nextEl || audio;
     if (target === activeMedia) return;
-    suppressPauseSync = true;
     deactivateElement(activeMedia);
     activeMedia = target;
     lastMediaTime = -1;
-    window.setTimeout(() => { suppressPauseSync = false; }, 0);
   }
 
   function formatStatusText(st) {
@@ -228,9 +239,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
         if (!sameStreamReloaded) {
           sameStreamReloaded = true;
           destroyHls();
-          suppressPauseSync = true;
           deactivateElement(activeMedia);
-          window.setTimeout(() => { suppressPauseSync = false; }, 0);
           startCurrentSource(gen, { isReload: true });
           return;
         }
@@ -253,7 +262,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
             loadPercent = 0;
             wantPlaying = false;
             setMediaPlaybackState('paused');
-            emit('paused');
+            emit('tapToPlay');
             return;
           }
           if (err && err.name === 'AbortError') return;
@@ -281,6 +290,8 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
         scheduleReconnect(gen);
         return;
       }
+      currentMode = currentStation && currentStation.mode === 'playlist' ? 'playlist' : 'live';
+      usingFallbackPlaylist = false;
       streamIndex = 0;
       trackErrorCount = 0;
       sameStreamReloaded = false;
@@ -302,12 +313,24 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
         startCurrentSource(gen);
         return;
       }
+      const fallback = currentStation.fallbackTracks;
+      if (Array.isArray(fallback) && fallback.length > 0 && !usingFallbackPlaylist) {
+        usingFallbackPlaylist = true;
+        currentMode = 'playlist';
+        const saved = getPlaylistPosition(currentStation.id);
+        currentTrackIndex = saved.trackIndex % fallback.length;
+        pendingResumeTime = saved.currentTime || 0;
+        trackErrorCount = 0;
+        sameStreamReloaded = false;
+        startCurrentSource(gen);
+        return;
+      }
       scheduleReconnect(gen);
       return;
     }
 
-    // Playlist mode: skip to next track up to tracks.length before entering backoff
-    const tracks = currentStation.tracks || [];
+    // Playlist mode (or fallbackTracks): skip to next track before entering backoff
+    const tracks = getActiveTracks();
     trackErrorCount += 1;
     if (tracks.length > 1 && trackErrorCount < tracks.length) {
       currentTrackIndex = (currentTrackIndex + 1) % tracks.length;
@@ -340,7 +363,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
     if (currentMode === 'playlist') {
       destroyHls();
       switchActiveMedia(audio);
-      const tracks = currentStation.tracks || [];
+      const tracks = getActiveTracks();
       if (!tracks.length) {
         stopStallMonitor();
         wantPlaying = false;
@@ -353,13 +376,15 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
       updateMediaMetadata(currentStation, currentTrackTitle);
       setLoadProgress(15);
 
+      suppressPauseFor(450);
       activeMedia.src = track.url;
       activeMedia.load();
       attemptMediaPlay(gen);
       return;
     }
 
-    // Live radio mode
+    // Live radio mode — always start on <audio> so Android Chrome keeps playing when screen locks;
+    // falls back to hidden <video> automatically only if BUFFER_ADD_CODEC_ERROR occurs.
     currentTrackTitle = '';
     updateMediaMetadata(currentStation, '');
     const streams = currentStation.streams || [];
@@ -373,7 +398,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
 
     const url = resolveUrl(stream);
     const useHlsJs = stream.format === 'hls' && !preferNativeHls;
-    const targetEl = useHlsJs && (stream.hasVideoTrack || forceVideoFallback) && video ? video : audio;
+    const targetEl = useHlsJs && forceVideoFallback && video ? video : audio;
     switchActiveMedia(targetEl);
 
     if (useHlsJs) {
@@ -506,6 +531,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
     // Native HLS (iOS Safari) or standard MP3/AAC stream
     destroyHls();
     setLoadProgress(15);
+    suppressPauseFor(450);
     activeMedia.src = url;
     activeMedia.load();
     attemptMediaPlay(gen);
@@ -523,6 +549,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
 
     currentStation = station;
     currentMode = station.mode === 'playlist' ? 'playlist' : 'live';
+    usingFallbackPlaylist = false;
     streamIndex = 0;
     trackErrorCount = 0;
     reconnectAttempt = 0;
@@ -534,7 +561,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
 
     if (currentMode === 'playlist') {
       const saved = getPlaylistPosition(station.id);
-      const tracks = station.tracks || [];
+      const tracks = getActiveTracks();
       currentTrackIndex = tracks.length ? saved.trackIndex % tracks.length : 0;
       pendingResumeTime = saved.currentTime || 0;
       currentTrackTitle = tracks[currentTrackIndex] ? tracks[currentTrackIndex].title : '';
@@ -548,11 +575,9 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
 
     if (!autoPlay) {
       wantPlaying = false;
-      suppressPauseSync = true;
       deactivateElement(audio);
       deactivateElement(video);
       activeMedia = audio;
-      window.setTimeout(() => { suppressPauseSync = false; }, 0);
       setMediaPlaybackState('paused');
       emit('idle');
       return;
@@ -574,6 +599,8 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
     trackErrorCount = 0;
     sameStreamReloaded = false;
     forceVideoFallback = false;
+    usingFallbackPlaylist = false;
+    currentMode = currentStation.mode === 'playlist' ? 'playlist' : 'live';
 
     if (currentMode === 'playlist' && activeMedia.src) {
       loadPercent = getBufferedPercent(activeMedia);
@@ -597,7 +624,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
     lastMediaTime = -1;
     loadPercent = 0;
     sameStreamReloaded = false;
-    suppressPauseSync = true;
+    suppressPauseFor(450);
 
     try {
       activeMedia.pause();
@@ -611,7 +638,6 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
       deactivateElement(activeMedia);
     }
 
-    window.setTimeout(() => { suppressPauseSync = false; }, 0);
     setMediaPlaybackState('paused');
     emit('paused');
   }
@@ -694,7 +720,8 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
 
     el.addEventListener('pause', () => {
       if (el !== activeMedia) return;
-      if (!suppressPauseSync && wantPlaying && !el.ended) {
+      if (Date.now() < suppressPauseUntil) return;
+      if (wantPlaying && !el.ended) {
         if (el.readyState >= 2 && (el.currentSrc || hlsInstance)) {
           stopStallMonitor();
           wantPlaying = false;
@@ -709,7 +736,7 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
     el.addEventListener('ended', () => {
       if (el !== activeMedia) return;
       if (currentMode === 'playlist' && currentStation && wantPlaying) {
-        const tracks = currentStation.tracks || [];
+        const tracks = getActiveTracks();
         if (!tracks.length) return;
         currentTrackIndex = (currentTrackIndex + 1) % tracks.length;
         pendingResumeTime = 0;
@@ -775,6 +802,8 @@ export function createRadioPlayer({ audio, video = null, proxyBaseUrl = '', onSt
       trackErrorCount = 0;
       sameStreamReloaded = false;
       forceVideoFallback = false;
+      usingFallbackPlaylist = false;
+      currentMode = currentStation && currentStation.mode === 'playlist' ? 'playlist' : 'live';
       loadGeneration += 1;
       startCurrentSource(loadGeneration);
     }
