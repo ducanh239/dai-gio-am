@@ -299,6 +299,7 @@ body.scale-xl {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 20px;
   font-size: 13px;
   font-weight: 800;
 }
@@ -324,13 +325,52 @@ body.scale-xl {
 }
 
 .station-sub {
-  margin: 2px 0 8px;
+  margin: 2px 0 5px;
   font-size: var(--fs-sub);
   font-weight: 600;
   opacity: 0.85;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.load-ring {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+
+.load-ring-bg {
+  stroke: currentColor;
+  opacity: 0.22;
+}
+
+.load-ring-fg {
+  stroke: currentColor;
+  transition: stroke-dashoffset 0.22s ease;
+}
+
+.dial-progress-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  margin: 0 0 6px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.dial-progress-track.is-visible {
+  opacity: 1;
+}
+
+.dial-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--status-warn);
+  transition: width 0.22s ease;
 }
 
 /* Sound visualizer */

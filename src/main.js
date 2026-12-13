@@ -85,6 +85,8 @@ async function init() {
     controlsLayout: prefs.controlsLayout === 'stacked' ? 'stacked' : 'row',
     playerStatus: 'paused',
     playerStatusText: 'Bấm NGHE để mở đài',
+    loadPercent: 0,
+    isLoading: false,
     playing: false,
     trackTitle: '',
     sleepRemainingSec: 0,
@@ -108,6 +110,8 @@ async function init() {
       appState.playerStatusText = info.status === 'paused' && !appState.playing && info.statusText === 'Đã dừng'
         ? 'Đã dừng'
         : info.statusText;
+      appState.loadPercent = typeof info.loadPercent === 'number' ? info.loadPercent : 0;
+      appState.isLoading = Boolean(info.isLoading);
       appState.playing = info.playing;
       appState.trackTitle = info.trackTitle || '';
       updateDynamicRegions();
@@ -308,11 +312,36 @@ async function init() {
 
   function statusDotColor() {
     if (appState.playerStatus === 'playing') return 'var(--status-ok)';
-    if (appState.playerStatus === 'reconnecting' || appState.playerStatus === 'connecting' || appState.playerStatus === 'buffering') {
+    if (appState.isLoading || appState.playerStatus === 'reconnecting') {
       return 'var(--status-warn)';
     }
     if (appState.playerStatus === 'error') return 'var(--status-err)';
     return 'var(--status-idle)';
+  }
+
+  function renderStatusPillContent() {
+    if (appState.isLoading) {
+      const pct = Math.min(100, Math.max(0, Number(appState.loadPercent || 0)));
+      const circumference = 43.98;
+      const offset = (circumference * (1 - pct / 100)).toFixed(2);
+      return `
+        <svg class="load-ring" viewBox="0 0 18 18" aria-hidden="true">
+          <circle class="load-ring-bg" cx="9" cy="9" r="7" fill="none" stroke-width="2.4"></circle>
+          <circle class="load-ring-fg" cx="9" cy="9" r="7" fill="none" stroke-width="2.4"
+            stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round"></circle>
+        </svg>
+        <span>${escapeHtml(appState.playerStatusText)}</span>
+      `;
+    }
+    const animating = appState.playerStatus === 'playing';
+    return `
+      <span class="eq-bars ${animating ? '' : 'eq-paused'}" aria-hidden="true">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </span>
+      <span>${escapeHtml(appState.playerStatusText)}</span>
+    `;
   }
 
   function renderTransportHtml() {
@@ -374,20 +403,19 @@ async function init() {
   function updateDynamicRegions() {
     const st = getCurrentStation();
     const statusEl = document.getElementById('dial-status-pill');
+    const progressWrap = document.getElementById('dial-progress-wrap');
+    const progressFill = document.getElementById('dial-progress-fill');
     const subEl = document.getElementById('dial-sub-text');
     const playBtn = document.getElementById('btn-play-main');
 
     if (statusEl) {
-      const animating = appState.playerStatus === 'playing';
       statusEl.style.color = statusDotColor();
-      statusEl.innerHTML = `
-        <span class="eq-bars ${animating ? '' : 'eq-paused'}" aria-hidden="true">
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-          <span class="eq-bar"></span>
-        </span>
-        <span>${escapeHtml(appState.playerStatusText)}</span>
-      `;
+      statusEl.innerHTML = renderStatusPillContent();
+    }
+
+    if (progressWrap && progressFill) {
+      progressWrap.classList.toggle('is-visible', appState.isLoading);
+      progressFill.style.width = `${Math.min(100, Math.max(0, Number(appState.loadPercent || 0)))}%`;
     }
 
     if (subEl) {
@@ -464,18 +492,17 @@ async function init() {
         <div class="dial-screen">
           <div class="dial-header">
             <span id="dial-status-pill" class="status-pill" style="color:${statusDotColor()};">
-              <span class="eq-bars ${appState.playerStatus === 'playing' ? '' : 'eq-paused'}" aria-hidden="true">
-                <span class="eq-bar"></span>
-                <span class="eq-bar"></span>
-                <span class="eq-bar"></span>
-              </span>
-              <span>${escapeHtml(appState.playerStatusText)}</span>
+              ${renderStatusPillContent()}
             </span>
             <span class="freq-badge">${escapeHtml(st.frequency)}</span>
           </div>
 
           <h2 class="station-title">${escapeHtml(st.name)}</h2>
           <p id="dial-sub-text" class="station-sub">${escapeHtml(dialSubtitle)}</p>
+
+          <div id="dial-progress-wrap" class="dial-progress-track ${appState.isLoading ? 'is-visible' : ''}" aria-hidden="true">
+            <div id="dial-progress-fill" class="dial-progress-fill" style="width:${Math.min(100, Math.max(0, Number(appState.loadPercent || 0)))}%;"></div>
+          </div>
 
           <div class="dial-scale" aria-hidden="true">
             ${dial.labels.map((lbl) => `<span class="dial-tick-label" style="left:${lbl.pos}%;">${escapeHtml(lbl.text)}</span>`).join('')}
